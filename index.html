@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Compliance & Savings Assistant</title>
+  <style>
+    :root {
+      --primary:#5d3dfd; --accent:#e91e63; --pink:#f06292; --muted:#f0f1f4;
+      --card:#ffffff; --success:#4caf50; --warn:#ff9800;
+    }
+    * { box-sizing:border-box }
+    body {
+      font-family:Inter, "Poppins", Arial, sans-serif;
+      background:#f6f7fb;
+      display:flex; justify-content:center;
+      padding:28px; margin:0;
+      min-height:100vh;
+    }
+    .card {
+      width:460px;
+      background:var(--card);
+      border-radius:14px;
+      padding:18px;
+      box-shadow:0 12px 30px rgba(0,0,0,0.08);
+    }
+    h1 { font-size:18px;margin:0 0 12px;font-weight:700 }
+    h1 span { color:var(--primary) }
+    .toggle, .tabs {
+      display:flex;gap:8px;background:var(--muted);
+      padding:6px;border-radius:10px;margin-bottom:12px;
+    }
+    .toggle button, .tabs button {
+      flex:1;padding:10px;border:0;background:transparent;
+      border-radius:8px;cursor:pointer;font-weight:700;
+    }
+    .toggle button.active {
+      background:#fff;border:1px solid #0a8a00;color:#0a8a00;
+      box-shadow:0 4px 12px rgba(10,138,0,0.06);
+    }
+    .tabs button.active {
+      background:#fff;border:1px solid var(--accent);color:var(--accent);
+      box-shadow:0 4px 12px rgba(233,30,99,0.06);
+    }
+    label { display:block;font-size:13px;color:#333;margin-top:8px }
+    input[type=number] {
+      width:100%;padding:10px;border-radius:8px;border:1px solid #ddd;font-size:14px
+    }
+    .muted { color:#666;font-size:13px }
+    .btn { width:100%;padding:12px;border-radius:10px;border:0;font-weight:800;cursor:pointer;margin-top:12px }
+    .btn.primary { background:var(--pink);color:#fff }
+    .btn.ghost { background:#eee;color:#222 }
+    .box { background:#fff;border-radius:10px;padding:12px;border:1px solid #eee;margin-top:10px }
+    .small { font-size:13px;color:#444 }
+    .green { color:var(--success);font-weight:700 }
+    .orange { color:var(--warn);font-weight:700 }
+    .hidden { display:none }
+    .result-row { display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f3f3f3 }
+    .result-row:last-child { border-bottom:0 }
+    .comparison { display:flex;gap:8px;margin-top:10px }
+    .pill { padding:6px 8px;border-radius:8px;background:#f5f5ff;border:1px solid #eee;font-size:13px }
+  </style>
+</head>
+<body>
+  <div class="card" role="application" aria-label="Compliance and Savings Assistant">
+    <h1><span>Compliance</span> & Savings Assistant</h1>
+
+    <!-- Regime toggle -->
+    <div class="toggle" role="tablist" aria-label="Tax regime">
+      <button id="oldRegimeBtn" class="active" aria-pressed="true">Old Regime (Deductions)</button>
+      <button id="newRegimeBtn">New Regime (Lower Rates)</button>
+    </div>
+
+    <div class="tabs" role="navigation" aria-label="sections">
+      <button id="itrTab" class="active">📘 ITR Guide</button>
+      <button id="savingsTab">📈 Max Savings</button>
+    </div>
+
+    <!-- ITR Guide -->
+    <section id="itrSection">
+      <div class="box">
+        <div class="small"><strong>Enter incomes</strong> — totals update live.</div>
+
+        <label for="salary">Salary Income (₹)</label>
+        <input id="salary" type="number" inputmode="numeric" placeholder="e.g. 2300000" min="0">
+
+        <label for="house">House Property Income (₹)</label>
+        <input id="house" type="number" inputmode="numeric" placeholder="0" min="0">
+
+        <div style="display:flex;gap:10px">
+          <div style="flex:1">
+            <label for="business">Business Income (₹)</label>
+            <input id="business" type="number" inputmode="numeric" placeholder="0" min="0">
+          </div>
+          <div style="width:140px">
+            <label for="capital">Capital Gains (₹)</label>
+            <input id="capital" type="number" inputmode="numeric" placeholder="0" min="0">
+          </div>
+        </div>
+
+        <div style="display:flex;gap:12px;margin-top:10px;align-items:center">
+          <label style="font-size:13px"><input id="parentsIns" type="checkbox"> Parents health insurance added</label>
+          <label style="font-size:13px"><input id="rentRec" type="checkbox"> Rent receipts provided</label>
+        </div>
+
+        <div class="box" style="margin-top:10px">
+          <div class="muted">Total income (live preview)</div>
+          <div id="totalPreview" style="font-size:18px;font-weight:800;margin-top:6px">₹0</div>
+        </div>
+
+        <div class="box" style="margin-top:10px">
+          <div class="muted">Suggested ITR Form(s) to file:</div>
+          <div id="itrSuggestion" style="font-weight:800;margin-top:6px">—</div>
+        </div>
+
+        <button id="scanBtn" class="btn primary">📊 Scan for Missed Deductions</button>
+      </div>
+    </section>
+
+    <!-- Savings -->
+    <section id="savingsSection" class="hidden">
+      <div class="box">
+        <div class="muted">Selected regime:</div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-top:6px">
+          <div id="selRegime" style="font-weight:800">Old Regime</div>
+          <div class="pill" id="regimeNote">Old = allows many deductions</div>
+        </div>
+
+        <div style="margin-top:12px" class="result-row"><div class="muted">Total Income</div><div id="totalIncome">₹0</div></div>
+        <div id="calcResults" class="hidden">
+          <div class="result-row"><div class="muted">Base tax (no deductions)</div><div id="baseTax">₹0</div></div>
+          <div class="result-row"><div class="muted">Suggested deductions found</div><div id="deductionsTotal">₹0</div></div>
+          <div class="result-row"><div class="muted">Estimated final tax</div><div id="finalTax">₹0</div></div>
+
+          <div style="margin-top:10px;font-weight:700">Suggested Actions (Demo values only)</div>
+          <div id="suggestions" style="margin-top:8px"></div>
+
+          <div style="margin-top:10px">
+            <div class="muted">Quick compare</div>
+            <div class="comparison" id="compareBox" style="margin-top:8px"></div>
+          </div>
+        </div>
+
+        <div id="noResultNote" class="muted small" style="margin-top:8px">No calculation yet — click "Scan for Missed Deductions" to run estimates.</div>
+
+        <button id="backBtn" class="btn ghost">⬅ Back to inputs</button>
+      </div>
+    </section>
+
+    <div style="margin-top:10px;font-size:12px;color:#444">
+      <strong>Note:</strong> This tool shows estimates only. Verify before filing officially.
+    </div>
+  </div>
+
+<script>
+  const oldRegimeBtn=document.getElementById('oldRegimeBtn');
+  const newRegimeBtn=document.getElementById('newRegimeBtn');
+  const itrTab=document.getElementById('itrTab');
+  const savingsTab=document.getElementById('savingsTab');
+  const itrSection=document.getElementById('itrSection');
+  const savingsSection=document.getElementById('savingsSection');
+
+  const salary=document.getElementById('salary');
+  const house=document.getElementById('house');
+  const business=document.getElementById('business');
+  const capital=document.getElementById('capital');
+  const parentsIns=document.getElementById('parentsIns');
+  const rentRec=document.getElementById('rentRec');
+
+  const totalPreview=document.getElementById('totalPreview');
+  const itrSuggestion=document.getElementById('itrSuggestion');
+  const scanBtn=document.getElementById('scanBtn');
+
+  const selRegime=document.getElementById('selRegime');
+  const regimeNote=document.getElementById('regimeNote');
+  const totalIncomeEl=document.getElementById('totalIncome');
+  const calcResults=document.getElementById('calcResults');
+  const deductionsTotalEl=document.getElementById('deductionsTotal');
+  const baseTaxEl=document.getElementById('baseTax');
+  const finalTaxEl=document.getElementById('finalTax');
+  const suggestionsEl=document.getElementById('suggestions');
+  const compareBox=document.getElementById('compareBox');
+  const noResultNote=document.getElementById('noResultNote');
+  const backBtn=document.getElementById('backBtn');
+
+  let lastCalc=null; // store latest calculation
+
+  function toNum(v){ const n=Number(v); return isNaN(n)?0:n; }
+  function fmt(n){ return '₹'+Number(n||0).toLocaleString('en-IN'); }
+  function totalIncome(){ return Math.max(0,toNum(salary.value)+toNum(house.value)+toNum(business.value)+toNum(capital.value)); }
+
+  const oldSlabs=[{upTo:250000,rate:0},{upTo:500000,rate:0.05},{upTo:1000000,rate:0.2},{upTo:Infinity,rate:0.3}];
+  const newSlabs=[{upTo:400000,rate:0},{upTo:800000,rate:0.05},{upTo:1200000,rate:0.1},{upTo:1600000,rate:0.15},{upTo:2000000,rate:0.2},{upTo:2400000,rate:0.25},{upTo:Infinity,rate:0.3}];
+
+  function computeTaxFromSlabs(taxable,slabs){
+    let remaining=Math.max(0,taxable),prevLimit=0,tax=0;
+    for(const slab of slabs){
+      const slabRange=slab.upTo-prevLimit;
+      const taxedHere=Math.min(Math.max(0,remaining),slabRange);
+      tax+=taxedHere*slab.rate;
+      remaining-=taxedHere;
+      prevLimit=slab.upTo;
+      if(remaining<=0) break;
+    }
+    return Math.round(tax);
+  }
+
+  function generateSuggestions(total){
+    const suggestions=[];
+    const sec80c=total>=100000?150000:0;
+    const sec80d=parentsIns.checked?0:25000;
+    const hra=rentRec.checked?0:11000;
+    if(sec80c>0) suggestions.push({title:'Sec 80C (Investment)',val:sec80c});
+    if(sec80d>0) suggestions.push({title:'Sec 80D (Health insurance)',val:sec80d});
+    if(hra>0) suggestions.push({title:'HRA (rent exemption)',val:hra});
+    return {items:suggestions,total:suggestions.reduce((s,x)=>s+x.val,0)};
+  }
+
+  function suggestITR(){
+    const forms=[];
+    if(toNum(salary.value)>0 && toNum(business.value)===0 && toNum(capital.value)===0) forms.push('ITR-1');
+    if(toNum(house.value)>0 || toNum(capital.value)>0) forms.push('ITR-2');
+    if(toNum(business.value)>0) forms.push('ITR-3');
+    itrSuggestion.textContent=forms.length>0?Array.from(new Set(forms)).join(', '):'—';
+  }
+
+  function updatePreview(){
+    const tot=totalIncome();
+    totalPreview.textContent=fmt(tot);
+    suggestITR();
+  }
+
+  [salary,house,business,capital,parentsIns,rentRec].forEach(el=>{
+    el.addEventListener('input',updatePreview);
+    el.addEventListener('change',updatePreview);
+  });
+
+  // Regime toggle
+  function setRegimeUI(isOld){
+    if(isOld){
+      oldRegimeBtn.classList.add('active');
+      newRegimeBtn.classList.remove('active');
+      selRegime.textContent='Old Regime';
+      regimeNote.textContent='Old = allows many deductions';
+    } else {
+      newRegimeBtn.classList.add('active');
+      oldRegimeBtn.classList.remove('active');
+      selRegime.textContent='New Regime';
+      regimeNote.textContent='New = lower slabs; many deductions not allowed';
+    }
+    // 🔁 If results already calculated, refresh for new regime
+    if(lastCalc){ runCalculation(); }
+  }
+  oldRegimeBtn.addEventListener('click',()=>setRegimeUI(true));
+  newRegimeBtn.addEventListener('click',()=>setRegimeUI(false));
+
+  // Tabs
+  function switchTo(section){
+    if(section==='itr'){
+      itrTab.classList.add('active');
+      savingsTab.classList.remove('active');
+      itrSection.classList.remove('hidden');
+      savingsSection.classList.add('hidden');
+    } else {
+      itrTab.classList.remove('active');
+      savingsTab.classList.add('active');
+      itrSection.classList.add('hidden');
+      savingsSection.classList.remove('hidden');
+    }
+  }
+  itrTab.addEventListener('click',()=>switchTo('itr'));
+  savingsTab.addEventListener('click',()=>switchTo('savings'));
+  backBtn.addEventListener('click',()=>switchTo('itr'));
+
+  // Core calculation function
+  function runCalculation(){
+    const isOld=oldRegimeBtn.classList.contains('active');
+    const total=totalIncome();
+    const baseTax=isOld?computeTaxFromSlabs(total,oldSlabs):computeTaxFromSlabs(total,newSlabs);
+    const sug=generateSuggestions(total);
+    const finalTaxSelected=isOld?computeTaxFromSlabs(Math.max(0,total-sug.total),oldSlabs):baseTax;
+
+    // Save globally
+    lastCalc={isOld,total,baseTax,sug,finalTaxSelected};
+
+    // Update UI
+    totalIncomeEl.textContent=fmt(total);
+    baseTaxEl.textContent=fmt(baseTax);
+    deductionsTotalEl.textContent=fmt(sug.total);
+    finalTaxEl.textContent=fmt(finalTaxSelected);
+    calcResults.classList.remove('hidden');
+    noResultNote.style.display='none';
+
+    suggestionsEl.innerHTML='';
+    if(sug.items.length===0){
+      suggestionsEl.innerHTML='<div class="muted small">No suggestions detected for this demo input.</div>';
+    } else {
+      sug.items.forEach(it=>{
+        const d=document.createElement('div');
+        d.className='box';
+        d.style.marginTop='8px';
+        d.innerHTML=`<div style="display:flex;justify-content:space-between"><strong>${it.title}</strong><div class="green">${fmt(it.val)}</div></div>`;
+        suggestionsEl.appendChild(d);
+      });
+    }
+
+    compareBox.innerHTML='';
+    const selectedP=document.createElement('div');
+    selectedP.style.flex='1';
+    selectedP.className='box';
+    selectedP.innerHTML=`<div class="small muted">If you keep <strong>${isOld?'Old':'New'}</strong> regime</div><div style="font-weight:800;margin-top:6px">${fmt(finalTaxSelected)}</div><div class="small muted" style="margin-top:6px">Base tax: ${fmt(baseTax)}</div>`;
+    compareBox.appendChild(selectedP);
+  }
+
+  // Scan button
+  scanBtn.addEventListener('click',()=>{
+    switchTo('savings');
+    runCalculation();
+  });
+</script>
+</body>
+</html>
